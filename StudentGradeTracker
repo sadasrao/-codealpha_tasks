@@ -1,0 +1,128 @@
+import java.io.*;
+import java.util.*;
+
+class Student {
+    private String name;
+    private double grade;
+
+    public Student(String name, double grade) {
+        this.name = name;
+        this.grade = grade;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public double getGrade() {
+        return grade;
+    }
+
+    @Override
+    public String toString() {
+        return name + "," + grade;
+    }
+}
+
+public class StudentGradeTracker {
+    private static final String FILE_NAME = "grades.txt";
+    private static List<Student> students = new ArrayList<>();
+    private static Scanner sc = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        loadFromFile();
+
+        int choice;
+        do {
+            System.out.println("\n===== STUDENT GRADE TRACKER =====");
+            System.out.println("1. Add Student Grade");
+            System.out.println("2. View All Grades");
+            System.out.println("3. Show Statistics");
+            System.out.println("4. Save & Exit");
+            System.out.print("Enter your choice: ");
+            choice = sc.nextInt();
+            sc.nextLine(); // consume newline
+
+            switch (choice) {
+                case 1 -> addStudent();
+                case 2 -> displayGrades();
+                case 3 -> showStatistics();
+                case 4 -> saveToFile();
+                default -> System.out.println("Invalid choice! Please try again.");
+            }
+        } while (choice != 4);
+    }
+
+    private static void addStudent() {
+        System.out.print("Enter student name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter grade: ");
+        double grade = sc.nextDouble();
+        sc.nextLine();
+
+        students.add(new Student(name, grade));
+        System.out.println("✅ Student added successfully!");
+    }
+
+    private static void displayGrades() {
+        if (students.isEmpty()) {
+            System.out.println("⚠ No student records found!");
+            return;
+        }
+        System.out.println("\n--- Student Grades ---");
+        for (Student s : students) {
+            System.out.println(s.getName() + " - " + s.getGrade());
+        }
+    }
+
+    private static void showStatistics() {
+        if (students.isEmpty()) {
+            System.out.println("⚠ No data available to show statistics!");
+            return;
+        }
+        double total = 0, max = Double.MIN_VALUE, min = Double.MAX_VALUE;
+        for (Student s : students) {
+            double grade = s.getGrade();
+            total += grade;
+            if (grade > max) max = grade;
+            if (grade < min) min = grade;
+        }
+        double avg = total / students.size();
+        System.out.println("\n===== Grade Statistics =====");
+        System.out.println("Average Grade: " + avg);
+        System.out.println("Highest Grade: " + max);
+        System.out.println("Lowest Grade: " + min);
+    }
+
+    private static void saveToFile() {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(FILE_NAME))) {
+            for (Student s : students) {
+                bw.write(s.toString());
+                bw.newLine();
+            }
+            System.out.println("💾 Data saved successfully to " + FILE_NAME);
+        } catch (IOException e) {
+            System.out.println("❌ Error saving data: " + e.getMessage());
+        }
+    }
+
+    private static void loadFromFile() {
+        File file = new File(FILE_NAME);
+        if (!file.exists()) return;
+
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] parts = line.split(",");
+                if (parts.length == 2) {
+                    String name = parts[0];
+                    double grade = Double.parseDouble(parts[1]);
+                    students.add(new Student(name, grade));
+                }
+            }
+            System.out.println("📂 Loaded existing data from " + FILE_NAME);
+        } catch (IOException e) {
+            System.out.println("❌ Error loading data: " + e.getMessage());
+        }
+    }
+}
