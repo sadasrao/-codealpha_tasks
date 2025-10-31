@@ -1,0 +1,140 @@
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.awt.event.*;
+import java.io.*;
+import java.util.*;
+
+public class HotelReservationSystemGUI extends JFrame {
+
+    private DefaultTableModel tableModel;
+    private JTable table;
+    private JTextField txtName, txtRoomNo, txtType;
+    private final String FILE_NAME = "bookings.txt";
+
+    public HotelReservationSystemGUI() {
+        setTitle("🏨 Hotel Reservation System");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(700, 500);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(10, 10));
+
+        // Title Label
+        JLabel title = new JLabel("Hotel Reservation Management", SwingConstants.CENTER);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        add(title, BorderLayout.NORTH);
+
+        // Table setup
+        String[] columns = {"Guest Name", "Room No", "Room Type"};
+        tableModel = new DefaultTableModel(columns, 0);
+        table = new JTable(tableModel);
+        JScrollPane scrollPane = new JScrollPane(table);
+        add(scrollPane, BorderLayout.CENTER);
+
+        // Form panel
+        JPanel formPanel = new JPanel(new GridLayout(2, 4, 10, 10));
+        formPanel.setBorder(BorderFactory.createTitledBorder("Booking Details"));
+
+        txtName = new JTextField();
+        txtRoomNo = new JTextField();
+        txtType = new JTextField();
+
+        formPanel.add(new JLabel("Guest Name:"));
+        formPanel.add(txtName);
+        formPanel.add(new JLabel("Room No:"));
+        formPanel.add(txtRoomNo);
+        formPanel.add(new JLabel("Room Type:"));
+        formPanel.add(txtType);
+
+        // Button panel
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
+        JButton btnAdd = new JButton("Book Room");
+        JButton btnCancel = new JButton("Cancel Booking");
+        JButton btnSaveExit = new JButton("Save & Exit");
+        buttonPanel.add(btnAdd);
+        buttonPanel.add(btnCancel);
+        buttonPanel.add(btnSaveExit);
+
+        JPanel southPanel = new JPanel(new BorderLayout());
+        southPanel.add(formPanel, BorderLayout.CENTER);
+        southPanel.add(buttonPanel, BorderLayout.SOUTH);
+        add(southPanel, BorderLayout.SOUTH);
+
+        // Load data if exists
+        loadBookings();
+
+        // Button actions
+        btnAdd.addActionListener(e -> addBooking());
+        btnCancel.addActionListener(e -> cancelBooking());
+        btnSaveExit.addActionListener(e -> {
+            saveBookings();
+            JOptionPane.showMessageDialog(this, "Data saved. Exiting...");
+            System.exit(0);
+        });
+
+        setVisible(true);
+    }
+
+    private void addBooking() {
+        String name = txtName.getText().trim();
+        String roomNo = txtRoomNo.getText().trim();
+        String type = txtType.getText().trim();
+
+        if (name.isEmpty() || roomNo.isEmpty() || type.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "⚠ Please fill all fields!");
+            return;
+        }
+
+        tableModel.addRow(new Object[]{name, roomNo, type});
+        clearFields();
+    }
+
+    private void cancelBooking() {
+        int selectedRow = table.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "⚠ Please select a booking to cancel!");
+            return;
+        }
+        tableModel.removeRow(selectedRow);
+    }
+
+    private void clearFields() {
+        txtName.setText("");
+        txtRoomNo.setText("");
+        txtType.setText("");
+    }
+
+    private void saveBookings() {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(FILE_NAME))) {
+            for (int i = 0; i < tableModel.getRowCount(); i++) {
+                String name = tableModel.getValueAt(i, 0).toString();
+                String roomNo = tableModel.getValueAt(i, 1).toString();
+                String type = tableModel.getValueAt(i, 2).toString();
+                bw.write(name + "," + roomNo + "," + type);
+                bw.newLine();
+            }
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "❌ Error saving bookings: " + e.getMessage());
+        }
+    }
+
+    private void loadBookings() {
+        File file = new File(FILE_NAME);
+        if (!file.exists()) return;
+
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] data = line.split(",");
+                if (data.length == 3)
+                    tableModel.addRow(data);
+            }
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "❌ Error loading bookings: " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(HotelReservationSystemGUI::new);
+    }
+}
